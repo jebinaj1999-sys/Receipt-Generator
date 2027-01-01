@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReCircuit 2k27 - Receipt Generator</title>
+  
+  <!-- PWA Settings -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0d6efd">
+  <link rel="apple-touch-icon" href="icon.png">
+
+  <!-- html2canvas for saving receipt as image -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0d6efd;
+      --primary-dark: #0a58ca;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --whatsapp: #25d366;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 600px; margin: 0 auto; }
+
+    /* PIN Lock Screen */
+    #pinOverlay {
+      position: fixed; inset: 0; background: #0f172a; z-index: 9999;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pin-card {
+      background: #fff; padding: 28px 22px; border-radius: 16px; width: 100%; max-width: 340px;
+      text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+    }
+    .pin-card h2 { font-size: 1.25rem; margin-bottom: 6px; color: #0f172a; }
+    .pin-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
+    .pin-card input {
+      width: 100%; padding: 12px; font-size: 1.2rem; text-align: center; letter-spacing: 6px;
+      border: 2px solid var(--border); border-radius: 10px; margin-bottom: 14px; outline: none;
+    }
+    .pin-card input:focus { border-color: var(--primary); }
+    #pinError { color: #dc2626; font-size: 0.82rem; margin-top: 8px; min-height: 18px; }
+
+    /* Main App */
+    .app-header {
+      text-align: center; margin-bottom: 14px; padding: 12px;
+      background: var(--primary); color: #fff; border-radius: 12px;
+    }
+    .app-header h1 { font-size: 1.2rem; }
+    .app-header p { font-size: 0.8rem; opacity: 0.9; }
+
+    .card {
+      background: var(--card); border-radius: 12px; padding: 16px;
+      margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    details summary {
+      font-weight: 600; font-size: 0.92rem; cursor: pointer; color: var(--primary-dark);
+      list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    details[open] summary { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+    .form-grid { display: grid; gap: 10px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.92rem; background: #fff; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    /* Receipt Preview Card */
+    #receiptPreview {
+      background: #ffffff; border: 2px solid #0d6efd; border-radius: 12px;
+      padding: 20px; position: relative; overflow: hidden;
+    }
+    .r-header { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 14px; }
+    .r-fest { font-size: 1.35rem; font-weight: 800; color: #0d6efd; letter-spacing: 0.5px; }
+    .r-college { font-size: 0.88rem; font-weight: 600; color: #1e293b; margin-top: 2px; }
+    .r-dept { font-size: 0.78rem; color: #64748b; }
+    .r-badge {
+      display: inline-block; background: #dbeafe; color: #1d4ed8; font-weight: 700;
+      font-size: 0.72rem; padding: 3px 10px; border-radius: 99px; margin-top: 8px; letter-spacing: 1px;
+    }
+    .r-meta { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 14px; color: #334155; }
+    .r-row {
+      display: flex; justify-content: space-between; padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9; font-size: 0.9rem;
+    }
+    .r-row span:first-child { color: #64748b; font-weight: 500; }
+    .r-row span:last-child { font-weight: 600; color: #0f172a; text-align: right; max-width: 65%; word-break: break-word; }
+    .r-amount-box {
+      background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px;
+      padding: 12px; margin: 14px 0; display: flex; justify-content: space-between; align-items: center;
+    }
+    .r-amount-box .lbl { font-size: 0.85rem; color: #166534; font-weight: 600; }
+    .r-amount-box .val { font-size: 1.4rem; font-weight: 800; color: #15803d; }
+    .r-footer { text-align: center; font-size: 0.75rem; color: #64748b; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
+    .r-paid-stamp {
+      display: inline-block; border: 2px solid #16a34a; color: #16a34a; font-weight: 800;
+      padding: 2px 10px; border-radius: 6px; font-size: 0.75rem; margin-top: 6px; letter-spacing: 1px;
+    }
+
+    /* Buttons */
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    button {
+      border: none; border-radius: 10px; padding: 12px; font-size: 0.9rem;
+      font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-whatsapp { background: var(--whatsapp); color: #fff; }
+    .btn-dark { background: #1e293b; color: #fff; }
+    .btn-outline { background: #fff; color: #334155; border: 1px solid var(--border); }
+    .btn-full { grid-column: 1 / -1; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .no-print, #pinOverlay { display: none !important; }
+      #receiptPreview { border: 2px solid #000; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PIN Lock Overlay -->
+  <div id="pinOverlay">
+    <div class="pin-card">
+      <h2>🔒 App Locked</h2>
+      <p>Enter PIN to access Receipt Generator</p>
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="••••" />
+      <button class="btn-primary" style="width:100%;" onclick="checkPin()">Unlock</button>
+      <div id="pinError"></div>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div class="no-print">
+    <div class="app-header">
+      <h1>Online Receipt Generator</h1>
+      <p>College Fest Contributions & Payments</p>
+    </div>
+
+    <!-- Editable Event Header Settings -->
+    <div class="card">
+      <details>
+        <summary>⚙️ Event Header Settings <span>▼</span></summary>
+        <div class="form-grid">
+          <div>
+            <label>Fest / Event Name</label>
+            <input type="text" id="setFest" value="ReCircuit 2k27" oninput="saveSettings(); updatePreview();" />
+          </div>
+          <div>
+            <label>College Name</label>
+            <input type="text" id="setCollege" value="St. Thomas' College (Autonomous), Thrissur" oninput="saveSettings(); updatePreview();" />
+          </div>
+          <div>
+            <label>Department</label>
+            <input type="text" id="setDept" value="Department of Electronics" oninput="saveSettings(); updatePreview();" />
+          </div>
+          <div>
+            <label>Contact / Coordinator Info</label>
+            <input type="text" id="setContact" value="Jebin A J | Dept. of Electronics" oninput="saveSettings(); updatePreview();" />
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Receipt Input Form -->
+    <div class="card">
+      <div class="form-grid">
+        <div class="row-2">
+          <div>
+            <label>Receipt No.</label>
+            <input type="text" id="receiptNo" oninput="updatePreview()" />
+          </div>
+          <div>
+            <label>Date</label>
+            <input type="date" id="receiptDate" oninput="updatePreview()" />
+          </div>
+        </div>
+        <div>
+          <label>Received From (Name)</label>
+          <input type="text" id="payerName" placeholder="Enter payer name" oninput="updatePreview()" />
+        </div>
+        <div class="row-2">
+          <div>
+            <label>WhatsApp / Phone No.</label>
+            <input type="tel" id="payerPhone" placeholder="10-digit number" oninput="updatePreview()" />
+          </div>
+          <div>
+            <label>Amount (₹)</label>
+            <input type="number" id="amount" placeholder="500" oninput="updatePreview()" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label>Payment Mode</label>
+            <select id="payMode" onchange="updatePreview()">
+              <option value="UPI / GPay / PhonePe">UPI / GPay / PhonePe</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+          <div>
+            <label>Purpose</label>
+            <input type="text" id="purpose" value="Fest Contribution" oninput="updatePreview()" />
+          </div>
+        </div>
+        <div>
+          <label>Transaction ID / Ref No. (Optional)</label>
+          <input type="text" id="txnId" placeholder="UPI Ref / UTR Number" oninput="updatePreview()" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Receipt Preview -->
+  <div id="receiptPreview">
+    <div class="r-header">
+      <div class="r-fest" id="prevFest">ReCircuit 2k27</div>
+      <div class="r-college" id="prevCollege">St. Thomas' College (Autonomous), Thrissur</div>
+      <div class="r-dept" id="prevDept">Department of Electronics</div>
+      <div class="r-badge">PAYMENT RECEIPT</div>
+    </div>
+
+    <div class="r-meta">
+      <div><strong>No:</strong> <span id="prevNo">RC-001</span></div>
+      <div><strong>Date:</strong> <span id="prevDate">01-01-2027</span></div>
+    </div>
+
+    <div class="r-row"><span>Received From</span><span id="prevName">—</span></div>
+    <div class="r-row"><span>Purpose</span><span id="prevPurpose">Fest Contribution</span></div>
+    <div class="r-row"><span>Payment Mode</span><span id="prevMode">UPI / GPay / PhonePe</span></div>
+    <div class="r-row" id="prevTxnRow" style="display:none;"><span>Ref / Txn ID</span><span id="prevTxn">—</span></div>
+
+    <div class="r-amount-box">
+      <span class="lbl">Amount Received</span>
+      <span class="val" id="prevAmount">₹ 0</span>
+    </div>
+
+    <div class="r-footer">
+      <div class="r-paid-stamp">✓ RECEIVED</div>
+      <p style="margin-top:8px;">Thank you for your generous support!</p>
+      <p id="prevContact" style="margin-top:4px; font-weight:600; color:#334155;"></p>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="btn-grid no-print">
+    <button class="btn-whatsapp btn-full" onclick="shareWhatsAppText()">💬 Share Text on WhatsApp</button>
+    <button class="btn-primary" onclick="shareReceiptImage()">📤 Share Image</button>
+    <button class="btn-dark" onclick="downloadReceiptImage()">⬇️ Save PNG</button>
+    <button class="btn-outline" onclick="window.print()">🖨️ Print / PDF</button>
+    <button class="btn-outline" onclick="newReceipt()">➕ New Receipt</button>
+  </div>
+
+  <script>
+    // ---- 1. PIN LOCK ----
+    const APP_PIN = "1234"; // ഇവിടെ നിങ്ങളുടെ ഇഷ്ടമുള്ള PIN മാറ്റാം
+
+    if (sessionStorage.getItem('rc_unlocked') === 'true') {
+      document.getElementById('pinOverlay').style.display = 'none';
+    }
+
+    function checkPin() {
+      const val = document.getElementById('pinInput').value;
+      if (val === APP_PIN) {
+        sessionStorage.setItem('rc_unlocked', 'true');
+        document.getElementById('pinOverlay').style.display = 'none';
+      } else {
+        document.getElementById('pinError').textContent = "Incorrect PIN. Try again.";
+        document.getElementById('pinInput').value = "";
+      }
+    }
+
+    document.getElementById('pinInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') checkPin();
+    });
+
+    // ---- 2. RECEIPT LOGIC ----
+    function initApp() {
+      const savedSettings = JSON.parse(localStorage.getItem('rc_settings') || '{}');
+      if (savedSettings.fest) document.getElementById('setFest').value = savedSettings.fest;
+      if (savedSettings.college) document.getElementById('setCollege').value = savedSettings.college;
+      if (savedSettings.dept) document.getElementById('setDept').value = savedSettings.dept;
+      if (savedSettings.contact) document.getElementById('setContact').value = savedSettings.contact;
+
+      let seq = parseInt(localStorage.getItem('rc_seq') || '1', 10);
+      document.getElementById('receiptNo').value = `RC-${String(seq).padStart(3, '0')}`;
+      document.getElementById('receiptDate').value = new Date().toISOString().split('T')[0];
+
+      updatePreview();
+    }
+
+    function saveSettings() {
+      localStorage.setItem('rc_settings', JSON.stringify({
+        fest: document.getElementById('setFest').value,
+        college: document.getElementById('setCollege').value,
+        dept: document.getElementById('setDept').value,
+        contact: document.getElementById('setContact').value
+      }));
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}-${m}-${y}`;
+    }
+
+    function updatePreview() {
+      document.getElementById('prevFest').textContent = document.getElementById('setFest').value;
+      document.getElementById('prevCollege').textContent = document.getElementById('setCollege').value;
+      document.getElementById('prevDept').textContent = document.getElementById('setDept').value;
+      document.getElementById('prevContact').textContent = document.getElementById('setContact').value;
+
+      document.getElementById('prevNo').textContent = document.getElementById('receiptNo').value || '—';
+      document.getElementById('prevDate').textContent = formatDate(document.getElementById('receiptDate').value);
+      document.getElementById('prevName').textContent = document.getElementById('payerName').value || '—';
+      document.getElementById('prevPurpose').textContent = document.getElementById('purpose').value || '—';
+      document.getElementById('prevMode').textContent = document.getElementById('payMode').value;
+
+      const amt = document.getElementById('amount').value;
+      document.getElementById('prevAmount').textContent = amt ? `₹ ${Number(amt).toLocaleString('en-IN')}` : '₹ 0';
+
+      const txn = document.getElementById('txnId').value.trim();
+      const txnRow = document.getElementById('prevTxnRow');
+      if (txn) {
+        txnRow.style.display = 'flex';
+        document.getElementById('prevTxn').textContent = txn;
+      } else {
+        txnRow.style.display = 'none';
+      }
+    }
+
+    function newReceipt() {
+      let seq = parseInt(localStorage.getItem('rc_seq') || '1', 10) + 1;
+      localStorage.setItem('rc_seq', seq);
+      document.getElementById('receiptNo').value = `RC-${String(seq).padStart(3, '0')}`;
+      document.getElementById('payerName').value = '';
+      document.getElementById('payerPhone').value = '';
+      document.getElementById('amount').value = '';
+      document.getElementById('txnId').value = '';
+      updatePreview();
+    }
+
+    function shareWhatsAppText() {
+      const fest = document.getElementById('setFest').value;
+      const college = document.getElementById('setCollege').value;
+      const no = document.getElementById('receiptNo').value;
+      const date = formatDate(document.getElementById('receiptDate').value);
+      const name = document.getElementById('payerName').value || 'Contributor';
+      const amt = document.getElementById('amount').value || '0';
+      const mode = document.getElementById('payMode').value;
+      const purpose = document.getElementById('purpose').value;
+      const txn = document.getElementById('txnId').value.trim();
+      const rawPhone = document.getElementById('payerPhone').value.replace(/\D/g, '');
+      const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+
+      let msg = `*PAYMENT RECEIPT - ${fest}*\n${college}\n\n` +
+                `*Receipt No:* ${no}\n` +
+                `*Date:* ${date}\n` +
+                `*Received From:* ${name}\n` +
+                `*Amount:* ₹ ${Number(amt).toLocaleString('en-IN')}\n` +
+                `*Purpose:* ${purpose}\n` +
+                `*Payment Mode:* ${mode}\n`;
+      if (txn) msg += `*Ref / Txn ID:* ${txn}\n`;
+      msg += `\nThank you for your generous support!`;
+
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    }
+
+    async function captureReceiptCanvas() {
+      const el = document.getElementById('receiptPreview');
+      return await html2canvas(el, { scale: 3, backgroundColor: '#ffffff' });
+    }
+
+    async function downloadReceiptImage() {
+      const canvas = await captureReceiptCanvas();
+      const link = document.createElement('a');
+      link.download = `${document.getElementById('receiptNo').value || 'receipt'}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    async function shareReceiptImage() {
+      const canvas = await captureReceiptCanvas();
+      canvas.toBlob(async (blob) => {
+        const fileName = `${document.getElementById('receiptNo').value || 'receipt'}.png`;
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `Receipt ${document.getElementById('receiptNo').value}`,
+            text: `Payment receipt for ${document.getElementById('setFest').value}`
+          });
+        } else {
+          downloadReceiptImage();
+        }
+      }, 'image/png');
+    }
+
+    initApp();
+
+    // ---- 3. SERVICE WORKER REGISTRATION ----
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>
