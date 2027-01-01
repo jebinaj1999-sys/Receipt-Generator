@@ -56,11 +56,12 @@
     .app-header p { font-size: 0.8rem; opacity: 0.9; }
 
     .status-bar {
-      font-size: 0.78rem; text-align: center; padding: 6px 10px; margin-bottom: 12px;
-      border-radius: 8px; background: #e2e8f0; color: #334155; font-weight: 500;
+      font-size: 0.8rem; text-align: center; padding: 8px 10px; margin-bottom: 12px;
+      border-radius: 8px; background: #e2e8f0; color: #334155; font-weight: 600;
     }
     .status-bar.ok { background: #dcfce7; color: #166534; }
     .status-bar.err { background: #fee2e2; color: #991b1b; }
+    .status-bar.warn { background: #fef3c7; color: #92400e; }
 
     .card {
       background: var(--card); border-radius: 12px; padding: 16px;
@@ -80,6 +81,7 @@
       border-radius: 8px; font-size: 0.92rem; background: #fff; outline: none;
     }
     input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    input[readonly] { background: #f1f5f9; color: #475569; font-weight: 700; cursor: not-allowed; }
 
     /* Receipt Preview Card */
     #receiptPreview {
@@ -112,6 +114,10 @@
       display: inline-block; border: 2px solid #16a34a; color: #16a34a; font-weight: 800;
       padding: 2px 10px; border-radius: 6px; font-size: 0.75rem; margin-top: 6px; letter-spacing: 1px;
     }
+    .r-draft-stamp {
+      display: inline-block; border: 2px dashed #d97706; color: #d97706; font-weight: 800;
+      padding: 2px 10px; border-radius: 6px; font-size: 0.75rem; margin-top: 6px; letter-spacing: 1px;
+    }
 
     /* Buttons */
     .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
@@ -119,7 +125,7 @@
       border: none; border-radius: 10px; padding: 12px; font-size: 0.9rem;
       font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
     }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-whatsapp { background: var(--whatsapp); color: #fff; }
@@ -154,7 +160,7 @@
       <p>College Fest Contributions & Payments</p>
     </div>
 
-    <div id="syncStatus" class="status-bar">Ready</div>
+    <div id="syncStatus" class="status-bar warn">ആദ്യം വിവരങ്ങൾ നൽകി Save അമർത്തുക (അപ്പോൾ Receipt No. തനിയെ ലഭിക്കും)</div>
 
     <!-- Editable Event Header Settings -->
     <div class="card">
@@ -186,8 +192,8 @@
       <div class="form-grid">
         <div class="row-2">
           <div>
-            <label>Receipt No. (Auto)</label>
-            <input type="text" id="receiptNo" readonly style="background:#f8fafc; font-weight:700;" />
+            <label>Receipt No. (Locked / Auto)</label>
+            <input type="text" id="receiptNo" value="Auto (On Save)" readonly />
           </div>
           <div>
             <label>Date</label>
@@ -240,7 +246,7 @@
     </div>
 
     <div class="r-meta">
-      <div><strong>No:</strong> <span id="prevNo">RC-001</span></div>
+      <div><strong>No:</strong> <span id="prevNo">PENDING</span></div>
       <div><strong>Date:</strong> <span id="prevDate">01-01-2027</span></div>
     </div>
 
@@ -255,7 +261,7 @@
     </div>
 
     <div class="r-footer">
-      <div class="r-paid-stamp">✓ RECEIVED</div>
+      <div id="prevStamp" class="r-draft-stamp">DRAFT - NOT SAVED</div>
       <p style="margin-top:8px;">Thank you for your generous support!</p>
       <p id="prevContact" style="margin-top:4px; font-weight:600; color:#334155;"></p>
     </div>
@@ -263,11 +269,11 @@
 
   <!-- Action Buttons -->
   <div class="btn-grid no-print">
-    <button id="saveSheetBtn" class="btn-success btn-full" onclick="saveToSheet()">☁️ Save to Google Sheet</button>
-    <button class="btn-whatsapp btn-full" onclick="shareWhatsAppText()">💬 Share Text on WhatsApp</button>
-    <button class="btn-primary" onclick="shareReceiptImage()">📤 Share Image</button>
-    <button class="btn-dark" onclick="downloadReceiptImage()">⬇️ Save PNG</button>
-    <button class="btn-outline" onclick="window.print()">🖨️ Print / PDF</button>
+    <button id="saveSheetBtn" class="btn-success btn-full" onclick="saveAndGenerate()">💾 Save & Generate Receipt No.</button>
+    <button id="btnWa" class="btn-whatsapp btn-full" onclick="shareWhatsAppText()" disabled>💬 Share Text on WhatsApp</button>
+    <button id="btnShareImg" class="btn-primary" onclick="shareReceiptImage()" disabled>📤 Share Image</button>
+    <button id="btnSavePng" class="btn-dark" onclick="downloadReceiptImage()" disabled>⬇️ Save PNG</button>
+    <button id="btnPrint" class="btn-outline" onclick="window.print()" disabled>🖨️ Print / PDF</button>
     <button class="btn-outline" onclick="newReceipt()">➕ New Receipt</button>
   </div>
 
@@ -275,6 +281,8 @@
     // ---- 1. CONFIGURATION ----
     const APP_PIN = "1234"; // ഇവിടെ നിങ്ങളുടെ ഇഷ്ടമുള്ള PIN മാറ്റാം
     const SHEET_API_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE"; // ഇവിടെ Google Apps Script Web App URL നൽകുക
+
+    let isSaved = false;
 
     // ---- 2. PIN LOCK ----
     if (sessionStorage.getItem('rc_unlocked') === 'true') {
@@ -296,34 +304,37 @@
       if (e.key === 'Enter') checkPin();
     });
 
-    // ---- 3. STATUS HELPER ----
+    // ---- 3. UI LOCK / UNLOCK HELPERS ----
     function setStatus(msg, type = "") {
       const el = document.getElementById('syncStatus');
       el.textContent = msg;
       el.className = "status-bar " + type;
     }
 
-    // ---- 4. GOOGLE SHEET SYNC ----
-    async function fetchNextReceiptNo() {
-      if (!SHEET_API_URL || SHEET_API_URL.includes("PASTE_YOUR_")) {
-        setStatus("Sheet URL not set (Using local numbering)", "");
-        return;
-      }
-      try {
-        setStatus("Syncing next receipt number from Sheet...");
-        const res = await fetch(SHEET_API_URL);
-        const data = await res.json();
-        if (data.nextNo) {
-          document.getElementById('receiptNo').value = data.nextNo;
-          updatePreview();
-          setStatus(`Synced • Next No: ${data.nextNo}`, "ok");
-        }
-      } catch (err) {
-        setStatus("Offline mode (Using local numbering)", "err");
-      }
+    function setShareButtonsEnabled(enabled) {
+      document.getElementById('btnWa').disabled = !enabled;
+      document.getElementById('btnShareImg').disabled = !enabled;
+      document.getElementById('btnSavePng').disabled = !enabled;
+      document.getElementById('btnPrint').disabled = !enabled;
     }
 
-    async function saveToSheet() {
+    function setFormInputsDisabled(disabled) {
+      document.getElementById('receiptDate').disabled = disabled;
+      document.getElementById('payerName').disabled = disabled;
+      document.getElementById('payerPhone').disabled = disabled;
+      document.getElementById('amount').disabled = disabled;
+      document.getElementById('payMode').disabled = disabled;
+      document.getElementById('purpose').disabled = disabled;
+      document.getElementById('txnId').disabled = disabled;
+    }
+
+    // ---- 4. SAVE & AUTO-INCREMENT FROM GOOGLE SHEET ----
+    async function saveAndGenerate() {
+      if (isSaved) {
+        alert("ഈ റെസീപ്റ്റ് ഇതിനകം സേവ് ചെയ്തതാണ്. അടുത്ത റെസീപ്റ്റിനായി 'New Receipt' അമർത്തുക.");
+        return;
+      }
+
       if (!SHEET_API_URL || SHEET_API_URL.includes("PASTE_YOUR_")) {
         alert("ദയവായി index.html ഫയലിൽ SHEET_API_URL നൽകുക.");
         return;
@@ -331,15 +342,15 @@
 
       const name = document.getElementById('payerName').value.trim();
       const amount = document.getElementById('amount').value.trim();
-      if (!name || !amount) {
-        alert("Please enter Name and Amount first.");
+      if (!name || !amount || Number(amount) <= 0) {
+        alert("ദയവായി പേരും (Name) തുകയും (Amount) കൃത്യമായി നൽകുക.");
         return;
       }
 
       const btn = document.getElementById('saveSheetBtn');
       btn.disabled = true;
-      btn.textContent = "Saving to Sheet...";
-      setStatus("Saving receipt to Google Sheet...");
+      btn.textContent = "Saving & Getting Receipt No...";
+      setStatus("Google Sheet-ൽ സേവ് ചെയ്യുന്നു...");
 
       const payload = {
         date: document.getElementById('receiptDate').value,
@@ -357,21 +368,30 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (data.status === "success") {
+
+        if (data.status === "success" && data.savedNo) {
+          isSaved = true;
           document.getElementById('receiptNo').value = data.savedNo;
+          const stamp = document.getElementById('prevStamp');
+          stamp.textContent = "✓ RECEIVED";
+          stamp.className = "r-paid-stamp";
+
+          setFormInputsDisabled(true);
+          setShareButtonsEnabled(true);
+          btn.textContent = `✅ Saved as ${data.savedNo}`;
+          setStatus(`സേവ് ആയി! Receipt No: ${data.savedNo} • ഇനി WhatsApp-ൽ ഷെയർ ചെയ്യാം.`, "ok");
           updatePreview();
-          setStatus(`Saved to Sheet as ${data.savedNo}`, "ok");
-          alert(`✅ Saved to Google Sheet as ${data.savedNo}!`);
         } else {
-          setStatus("Error saving to Sheet", "err");
-          alert("Failed to save to Sheet.");
+          btn.disabled = false;
+          btn.textContent = "💾 Save & Generate Receipt No.";
+          setStatus("സേവ് ചെയ്യുന്നതിൽ പിശക് സംഭവിച്ചു.", "err");
+          alert("Could not save. Please try again.");
         }
       } catch (err) {
-        setStatus("Connection error while saving", "err");
-        alert("Could not save to Sheet. Check internet connection.");
-      } finally {
         btn.disabled = false;
-        btn.textContent = "☁️ Save to Google Sheet";
+        btn.textContent = "💾 Save & Generate Receipt No.";
+        setStatus("ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കുക.", "err");
+        alert("Connection error! Internet check cheyth veendum Save amarthuka.");
       }
     }
 
@@ -383,12 +403,8 @@
       if (savedSettings.dept) document.getElementById('setDept').value = savedSettings.dept;
       if (savedSettings.contact) document.getElementById('setContact').value = savedSettings.contact;
 
-      let seq = parseInt(localStorage.getItem('rc_seq') || '1', 10);
-      document.getElementById('receiptNo').value = `RC-${String(seq).padStart(3, '0')}`;
       document.getElementById('receiptDate').value = new Date().toISOString().split('T')[0];
-
       updatePreview();
-      fetchNextReceiptNo();
     }
 
     function saveSettings() {
@@ -412,7 +428,7 @@
       document.getElementById('prevDept').textContent = document.getElementById('setDept').value;
       document.getElementById('prevContact').textContent = document.getElementById('setContact').value;
 
-      document.getElementById('prevNo').textContent = document.getElementById('receiptNo').value || '—';
+      document.getElementById('prevNo').textContent = isSaved ? document.getElementById('receiptNo').value : 'PENDING';
       document.getElementById('prevDate').textContent = formatDate(document.getElementById('receiptDate').value);
       document.getElementById('prevName').textContent = document.getElementById('payerName').value || '—';
       document.getElementById('prevPurpose').textContent = document.getElementById('purpose').value || '—';
@@ -432,18 +448,29 @@
     }
 
     function newReceipt() {
-      let seq = parseInt(localStorage.getItem('rc_seq') || '1', 10) + 1;
-      localStorage.setItem('rc_seq', seq);
-      document.getElementById('receiptNo').value = `RC-${String(seq).padStart(3, '0')}`;
+      isSaved = false;
+      document.getElementById('receiptNo').value = 'Auto (On Save)';
       document.getElementById('payerName').value = '';
       document.getElementById('payerPhone').value = '';
       document.getElementById('amount').value = '';
       document.getElementById('txnId').value = '';
+
+      const stamp = document.getElementById('prevStamp');
+      stamp.textContent = "DRAFT - NOT SAVED";
+      stamp.className = "r-draft-stamp";
+
+      setFormInputsDisabled(false);
+      setShareButtonsEnabled(false);
+
+      const btn = document.getElementById('saveSheetBtn');
+      btn.disabled = false;
+      btn.textContent = "💾 Save & Generate Receipt No.";
+      setStatus("ആദ്യം വിവരങ്ങൾ നൽകി Save അമർത്തുക (അപ്പോൾ Receipt No. തനിയെ ലഭിക്കും)", "warn");
       updatePreview();
-      fetchNextReceiptNo();
     }
 
     function shareWhatsAppText() {
+      if (!isSaved) return;
       const fest = document.getElementById('setFest').value;
       const college = document.getElementById('setCollege').value;
       const no = document.getElementById('receiptNo').value;
@@ -478,17 +505,19 @@
     }
 
     async function downloadReceiptImage() {
+      if (!isSaved) return;
       const canvas = await captureReceiptCanvas();
       const link = document.createElement('a');
-      link.download = `${document.getElementById('receiptNo').value || 'receipt'}.png`;
+      link.download = `${document.getElementById('receiptNo').value}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     }
 
     async function shareReceiptImage() {
+      if (!isSaved) return;
       const canvas = await captureReceiptCanvas();
       canvas.toBlob(async (blob) => {
-        const fileName = `${document.getElementById('receiptNo').value || 'receipt'}.png`;
+        const fileName = `${document.getElementById('receiptNo').value}.png`;
         const file = new File([blob], fileName, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
