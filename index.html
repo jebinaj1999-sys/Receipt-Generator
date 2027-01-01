@@ -1,4 +1,4 @@
-<!DOCTYPE html> 
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -29,24 +29,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 14px; max-width: 600px; margin: 0 auto; }
 
-    /* PIN Lock Screen */
-    #pinOverlay {
-      position: fixed; inset: 0; background: #0f172a; z-index: 9999;
-      display: flex; align-items: center; justify-content: center; padding: 20px;
-    }
-    .pin-card {
-      background: #fff; padding: 28px 22px; border-radius: 16px; width: 100%; max-width: 340px;
-      text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
-    }
-    .pin-card h2 { font-size: 1.25rem; margin-bottom: 6px; color: #0f172a; }
-    .pin-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
-    .pin-card input {
-      width: 100%; padding: 12px; font-size: 1.2rem; text-align: center; letter-spacing: 6px;
-      border: 2px solid var(--border); border-radius: 10px; margin-bottom: 14px; outline: none;
-    }
-    .pin-card input:focus { border-color: var(--primary); }
-    #pinError { color: #dc2626; font-size: 0.82rem; margin-top: 8px; min-height: 18px; }
-
     /* Main App */
     .app-header {
       text-align: center; margin-bottom: 14px; padding: 12px;
@@ -67,11 +49,6 @@
       background: var(--card); border-radius: 12px; padding: 16px;
       margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
-    details summary {
-      font-weight: 600; font-size: 0.92rem; cursor: pointer; color: var(--primary-dark);
-      list-style: none; display: flex; justify-content: space-between; align-items: center;
-    }
-    details[open] summary { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 
     .form-grid { display: grid; gap: 10px; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -135,23 +112,12 @@
 
     @media print {
       body { background: #fff; padding: 0; }
-      .no-print, #pinOverlay { display: none !important; }
+      .no-print { display: none !important; }
       #receiptPreview { border: 2px solid #000; }
     }
   </style>
 </head>
 <body>
-
-  <!-- PIN Lock Overlay -->
-  <div id="pinOverlay">
-    <div class="pin-card">
-      <h2>🔒 App Locked</h2>
-      <p>Enter PIN to access Receipt Generator</p>
-      <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="••••" />
-      <button class="btn-primary" style="width:100%;" onclick="checkPin()">Unlock</button>
-      <div id="pinError"></div>
-    </div>
-  </div>
 
   <!-- Main App Container -->
   <div class="no-print">
@@ -161,31 +127,6 @@
     </div>
 
     <div id="syncStatus" class="status-bar warn">ആദ്യം വിവരങ്ങൾ നൽകി Save അമർത്തുക (അപ്പോൾ Receipt No. തനിയെ ലഭിക്കും)</div>
-
-    <!-- Editable Event Header Settings -->
-    <div class="card">
-      <details>
-        <summary>⚙️ Event Header Settings <span>▼</span></summary>
-        <div class="form-grid">
-          <div>
-            <label>Fest / Event Name</label>
-            <input type="text" id="setFest" value="ReCircuit 2k27" oninput="saveSettings(); updatePreview();" />
-          </div>
-          <div>
-            <label>College Name</label>
-            <input type="text" id="setCollege" value="St. Thomas' College (Autonomous), Thrissur" oninput="saveSettings(); updatePreview();" />
-          </div>
-          <div>
-            <label>Department</label>
-            <input type="text" id="setDept" value="Department of Electronics" oninput="saveSettings(); updatePreview();" />
-          </div>
-          <div>
-            <label>Contact / Coordinator Info</label>
-            <input type="text" id="setContact" value="Department of Electronics" oninput="saveSettings(); updatePreview();" />
-          </div>
-        </div>
-      </details>
-    </div>
 
     <!-- Receipt Input Form -->
     <div class="card">
@@ -228,10 +169,6 @@
             <input type="text" id="purpose" value="Fest Contribution" oninput="updatePreview()" />
           </div>
         </div>
-        <div>
-          <label>Transaction ID / Ref No. (Optional)</label>
-          <input type="text" id="txnId" placeholder="UPI Ref / UTR Number" oninput="updatePreview()" />
-        </div>
       </div>
     </div>
   </div>
@@ -253,7 +190,6 @@
     <div class="r-row"><span>Received From</span><span id="prevName">—</span></div>
     <div class="r-row"><span>Purpose</span><span id="prevPurpose">Fest Contribution</span></div>
     <div class="r-row"><span>Payment Mode</span><span id="prevMode">UPI / GPay / PhonePe</span></div>
-    <div class="r-row" id="prevTxnRow" style="display:none;"><span>Ref / Txn ID</span><span id="prevTxn">—</span></div>
 
     <div class="r-amount-box">
       <span class="lbl">Amount Received</span>
@@ -263,7 +199,7 @@
     <div class="r-footer">
       <div id="prevStamp" class="r-draft-stamp">DRAFT - NOT SAVED</div>
       <p style="margin-top:8px;">Thank you for your generous support!</p>
-      <p id="prevContact" style="margin-top:4px; font-weight:600; color:#334155;"></p>
+      <p style="margin-top:4px; font-weight:600; color:#334155;">Department of Electronics</p>
     </div>
   </div>
 
@@ -278,33 +214,15 @@
   </div>
 
   <script>
-    // ---- 1. CONFIGURATION ----
-    const APP_PIN = "1234"; // ഇവിടെ നിങ്ങളുടെ ഇഷ്ടമുള്ള PIN മാറ്റാം
+    // ---- 1. FIXED CONFIGURATION (No Editing Allowed) ----
+    const FEST_NAME = "ReCircuit 2k27";
+    const COLLEGE_NAME = "St. Thomas' College (Autonomous), Thrissur";
+    const DEPT_NAME = "Department of Electronics";
     const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbxrmnKAYROWEEu-wpIcwgysYz1TnoOP2ViPKYmiqlkDkHnUS6S7XvMRZpkmL8zlqvCOkQ/exec";
 
     let isSaved = false;
 
-    // ---- 2. PIN LOCK ----
-    if (sessionStorage.getItem('rc_unlocked') === 'true') {
-      document.getElementById('pinOverlay').style.display = 'none';
-    }
-
-    function checkPin() {
-      const val = document.getElementById('pinInput').value;
-      if (val === APP_PIN) {
-        sessionStorage.setItem('rc_unlocked', 'true');
-        document.getElementById('pinOverlay').style.display = 'none';
-      } else {
-        document.getElementById('pinError').textContent = "Incorrect PIN. Try again.";
-        document.getElementById('pinInput').value = "";
-      }
-    }
-
-    document.getElementById('pinInput').addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') checkPin();
-    });
-
-    // ---- 3. UI LOCK / UNLOCK HELPERS ----
+    // ---- 2. UI LOCK / UNLOCK HELPERS ----
     function setStatus(msg, type = "") {
       const el = document.getElementById('syncStatus');
       el.textContent = msg;
@@ -325,10 +243,9 @@
       document.getElementById('amount').disabled = disabled;
       document.getElementById('payMode').disabled = disabled;
       document.getElementById('purpose').disabled = disabled;
-      document.getElementById('txnId').disabled = disabled;
     }
 
-    // ---- 4. SAVE & AUTO-INCREMENT FROM GOOGLE SHEET ----
+    // ---- 3. SAVE & AUTO-INCREMENT FROM GOOGLE SHEET ----
     async function saveAndGenerate() {
       if (isSaved) {
         alert("ഈ റെസീപ്റ്റ് ഇതിനകം സേവ് ചെയ്തതാണ്. അടുത്ത റെസീപ്റ്റിനായി 'New Receipt' അമർത്തുക.");
@@ -354,7 +271,7 @@
         amount: amount,
         mode: document.getElementById('payMode').value,
         purpose: document.getElementById('purpose').value.trim(),
-        txnId: document.getElementById('txnId').value.trim()
+        txnId: ""
       };
 
       try {
@@ -386,29 +303,14 @@
         btn.disabled = false;
         btn.textContent = "💾 Save & Generate Receipt No.";
         setStatus("ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കുക.", "err");
-        alert("Connection error! Internet check cheyth veendum Save amarthuka.");
+        alert("Connection error! ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും Save അമർത്തുക.");
       }
     }
 
-    // ---- 5. RECEIPT LOGIC ----
+    // ---- 4. RECEIPT LOGIC ----
     function initApp() {
-      const savedSettings = JSON.parse(localStorage.getItem('rc_settings') || '{}');
-      if (savedSettings.fest) document.getElementById('setFest').value = savedSettings.fest;
-      if (savedSettings.college) document.getElementById('setCollege').value = savedSettings.college;
-      if (savedSettings.dept) document.getElementById('setDept').value = savedSettings.dept;
-      if (savedSettings.contact) document.getElementById('setContact').value = savedSettings.contact;
-
       document.getElementById('receiptDate').value = new Date().toISOString().split('T')[0];
       updatePreview();
-    }
-
-    function saveSettings() {
-      localStorage.setItem('rc_settings', JSON.stringify({
-        fest: document.getElementById('setFest').value,
-        college: document.getElementById('setCollege').value,
-        dept: document.getElementById('setDept').value,
-        contact: document.getElementById('setContact').value
-      }));
     }
 
     function formatDate(iso) {
@@ -418,11 +320,6 @@
     }
 
     function updatePreview() {
-      document.getElementById('prevFest').textContent = document.getElementById('setFest').value;
-      document.getElementById('prevCollege').textContent = document.getElementById('setCollege').value;
-      document.getElementById('prevDept').textContent = document.getElementById('setDept').value;
-      document.getElementById('prevContact').textContent = document.getElementById('setContact').value;
-
       document.getElementById('prevNo').textContent = isSaved ? document.getElementById('receiptNo').value : 'PENDING';
       document.getElementById('prevDate').textContent = formatDate(document.getElementById('receiptDate').value);
       document.getElementById('prevName').textContent = document.getElementById('payerName').value || '—';
@@ -431,15 +328,6 @@
 
       const amt = document.getElementById('amount').value;
       document.getElementById('prevAmount').textContent = amt ? `₹ ${Number(amt).toLocaleString('en-IN')}` : '₹ 0';
-
-      const txn = document.getElementById('txnId').value.trim();
-      const txnRow = document.getElementById('prevTxnRow');
-      if (txn) {
-        txnRow.style.display = 'flex';
-        document.getElementById('prevTxn').textContent = txn;
-      } else {
-        txnRow.style.display = 'none';
-      }
     }
 
     function newReceipt() {
@@ -448,7 +336,6 @@
       document.getElementById('payerName').value = '';
       document.getElementById('payerPhone').value = '';
       document.getElementById('amount').value = '';
-      document.getElementById('txnId').value = '';
 
       const stamp = document.getElementById('prevStamp');
       stamp.textContent = "DRAFT - NOT SAVED";
@@ -466,27 +353,23 @@
 
     function shareWhatsAppText() {
       if (!isSaved) return;
-      const fest = document.getElementById('setFest').value;
-      const college = document.getElementById('setCollege').value;
       const no = document.getElementById('receiptNo').value;
       const date = formatDate(document.getElementById('receiptDate').value);
       const name = document.getElementById('payerName').value || 'Contributor';
       const amt = document.getElementById('amount').value || '0';
       const mode = document.getElementById('payMode').value;
       const purpose = document.getElementById('purpose').value;
-      const txn = document.getElementById('txnId').value.trim();
       const rawPhone = document.getElementById('payerPhone').value.replace(/\D/g, '');
       const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
 
-      let msg = `*PAYMENT RECEIPT - ${fest}*\n${college}\n\n` +
-                `*Receipt No:* ${no}\n` +
-                `*Date:* ${date}\n` +
-                `*Received From:* ${name}\n` +
-                `*Amount:* ₹ ${Number(amt).toLocaleString('en-IN')}\n` +
-                `*Purpose:* ${purpose}\n` +
-                `*Payment Mode:* ${mode}\n`;
-      if (txn) msg += `*Ref / Txn ID:* ${txn}\n`;
-      msg += `\nThank you for your generous support!`;
+      const msg = `*PAYMENT RECEIPT - ${FEST_NAME}*\n${COLLEGE_NAME}\n${DEPT_NAME}\n\n` +
+                  `*Receipt No:* ${no}\n` +
+                  `*Date:* ${date}\n` +
+                  `*Received From:* ${name}\n` +
+                  `*Amount:* ₹ ${Number(amt).toLocaleString('en-IN')}\n` +
+                  `*Purpose:* ${purpose}\n` +
+                  `*Payment Mode:* ${mode}\n` +
+                  `\nThank you for your generous support!`;
 
       const url = phone
         ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
@@ -518,7 +401,7 @@
           await navigator.share({
             files: [file],
             title: `Receipt ${document.getElementById('receiptNo').value}`,
-            text: `Payment receipt for ${document.getElementById('setFest').value}`
+            text: `Payment receipt for ${FEST_NAME}`
           });
         } else {
           downloadReceiptImage();
@@ -528,7 +411,7 @@
 
     initApp();
 
-    // ---- 6. SERVICE WORKER REGISTRATION ----
+    // ---- 5. SERVICE WORKER REGISTRATION ----
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
