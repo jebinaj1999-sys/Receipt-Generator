@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ReCircuit 2k27 - Receipt Generator</title>
+  <title>Resurgence 2K27 - Receipt Generator</title>
   
   <!-- PWA Settings -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0d6efd">
   <link rel="apple-touch-icon" href="icon.png">
 
-  <!-- html2canvas for saving receipt as image -->
+  <!-- html2canvas for generating receipt image -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
   <style>
@@ -23,7 +23,6 @@
       --muted: #64748b;
       --border: #e2e8f0;
       --success: #16a34a;
-      --whatsapp: #25d366;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
@@ -53,11 +52,11 @@
     .form-grid { display: grid; gap: 10px; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    input, select, textarea {
+    input, select {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border);
       border-radius: 8px; font-size: 0.92rem; background: #fff; outline: none;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    input:focus, select:focus { border-color: var(--primary); }
     input[readonly] { background: #f1f5f9; color: #475569; font-weight: 700; cursor: not-allowed; }
 
     /* Receipt Preview Card */
@@ -66,7 +65,7 @@
       padding: 20px; position: relative; overflow: hidden;
     }
     .r-header { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 14px; }
-    .r-fest { font-size: 1.35rem; font-weight: 800; color: #0d6efd; letter-spacing: 0.5px; }
+    .r-fest { font-size: 1.4rem; font-weight: 800; color: #0d6efd; letter-spacing: 0.5px; }
     .r-college { font-size: 0.88rem; font-weight: 600; color: #1e293b; margin-top: 2px; }
     .r-dept { font-size: 0.78rem; color: #64748b; }
     .r-badge {
@@ -97,78 +96,71 @@
     }
 
     /* Buttons */
-    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
     button {
-      border: none; border-radius: 10px; padding: 12px; font-size: 0.9rem;
+      border: none; border-radius: 10px; padding: 13px 12px; font-size: 0.92rem;
       font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
-    .btn-whatsapp { background: var(--whatsapp); color: #fff; }
-    .btn-dark { background: #1e293b; color: #fff; }
-    .btn-outline { background: #fff; color: #334155; border: 1px solid var(--border); }
+    .btn-outline { background: #fff; color: #334155; border: 1.5px solid #cbd5e1; }
     .btn-full { grid-column: 1 / -1; }
-
-    @media print {
-      body { background: #fff; padding: 0; }
-      .no-print { display: none !important; }
-      #receiptPreview { border: 2px solid #000; }
-    }
   </style>
 </head>
 <body>
 
-  <!-- Main App Container -->
-  <div class="no-print">
-    <div class="app-header">
-      <h1>Online Receipt Generator</h1>
-      <p>College Fest Contributions & Payments</p>
-    </div>
+  <!-- App Header -->
+  <div class="app-header">
+    <h1>Resurgence 2K27</h1>
+    <p>Online Receipt Generator</p>
+  </div>
 
-    <div id="syncStatus" class="status-bar warn">ആദ്യം വിവരങ്ങൾ നൽകി Save അമർത്തുക (അപ്പോൾ Receipt No. തനിയെ ലഭിക്കും)</div>
+  <div id="syncStatus" class="status-bar warn">വിവരങ്ങൾ നൽകി Save അമർത്തുക (Receipt No. തനിയെ ലഭിക്കും)</div>
 
-    <!-- Receipt Input Form -->
-    <div class="card">
-      <div class="form-grid">
-        <div class="row-2">
-          <div>
-            <label>Receipt No. (Locked / Auto)</label>
-            <input type="text" id="receiptNo" value="Auto (On Save)" readonly />
-          </div>
-          <div>
-            <label>Date</label>
-            <input type="date" id="receiptDate" oninput="updatePreview()" />
-          </div>
+  <!-- Receipt Input Form -->
+  <div class="card">
+    <div class="form-grid">
+      <div class="row-2">
+        <div>
+          <label>Receipt No. (Auto)</label>
+          <input type="text" id="receiptNo" value="Auto (On Save)" readonly />
         </div>
         <div>
-          <label>Received From (Name)</label>
-          <input type="text" id="payerName" placeholder="Enter payer name" oninput="updatePreview()" />
+          <label>Date</label>
+          <input type="date" id="receiptDate" oninput="updatePreview()" />
         </div>
-        <div class="row-2">
-          <div>
-            <label>WhatsApp / Phone No.</label>
-            <input type="tel" id="payerPhone" placeholder="10-digit number" oninput="updatePreview()" />
-          </div>
-          <div>
-            <label>Amount (₹)</label>
-            <input type="number" id="amount" placeholder="500" oninput="updatePreview()" />
-          </div>
+      </div>
+
+      <div>
+        <label>Received From (Name)</label>
+        <input type="text" id="payerName" placeholder="Enter payer name" oninput="updatePreview()" />
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label>Amount (₹)</label>
+          <input type="number" id="amount" placeholder="500" oninput="updatePreview()" />
         </div>
-        <div class="row-2">
-          <div>
-            <label>Payment Mode</label>
-            <select id="payMode" onchange="updatePreview()">
-              <option value="UPI / GPay / PhonePe">UPI / GPay / PhonePe</option>
-              <option value="Bank Transfer">Bank Transfer</option>
-              <option value="Cash">Cash</option>
-            </select>
-          </div>
-          <div>
-            <label>Purpose</label>
-            <input type="text" id="purpose" value="Fest Contribution" oninput="updatePreview()" />
-          </div>
+        <div>
+          <label>Payment Mode</label>
+          <select id="payMode" onchange="updatePreview()">
+            <option value="GPay" selected>GPay</option>
+            <option value="Cash">Cash</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
         </div>
+      </div>
+
+      <div>
+        <label>Purpose</label>
+        <select id="purpose" onchange="updatePreview()">
+          <option value="Fest Contribution" selected>Fest Contribution</option>
+          <option value="Alumni Contribution">Alumni Contribution</option>
+          <option value="Sponsorship">Sponsorship</option>
+          <option value="Registration Fee">Registration Fee</option>
+          <option value="Other">Other</option>
+        </select>
       </div>
     </div>
   </div>
@@ -176,9 +168,9 @@
   <!-- Live Receipt Preview -->
   <div id="receiptPreview">
     <div class="r-header">
-      <div class="r-fest" id="prevFest">ReCircuit 2k27</div>
-      <div class="r-college" id="prevCollege">St. Thomas' College (Autonomous), Thrissur</div>
-      <div class="r-dept" id="prevDept">Department of Electronics</div>
+      <div class="r-fest">Resurgence 2K27</div>
+      <div class="r-college">St. Thomas College (Autonomous), Thrissur</div>
+      <div class="r-dept">Department of Electronics</div>
       <div class="r-badge">PAYMENT RECEIPT</div>
     </div>
 
@@ -189,7 +181,7 @@
 
     <div class="r-row"><span>Received From</span><span id="prevName">—</span></div>
     <div class="r-row"><span>Purpose</span><span id="prevPurpose">Fest Contribution</span></div>
-    <div class="r-row"><span>Payment Mode</span><span id="prevMode">UPI / GPay / PhonePe</span></div>
+    <div class="r-row"><span>Payment Mode</span><span id="prevMode">GPay</span></div>
 
     <div class="r-amount-box">
       <span class="lbl">Amount Received</span>
@@ -204,42 +196,29 @@
   </div>
 
   <!-- Action Buttons -->
-  <div class="btn-grid no-print">
+  <div class="btn-grid">
     <button id="saveSheetBtn" class="btn-success btn-full" onclick="saveAndGenerate()">💾 Save & Generate Receipt No.</button>
-    <button id="btnWa" class="btn-whatsapp btn-full" onclick="shareWhatsAppText()" disabled>💬 Share Text on WhatsApp</button>
     <button id="btnShareImg" class="btn-primary" onclick="shareReceiptImage()" disabled>📤 Share Image</button>
-    <button id="btnSavePng" class="btn-dark" onclick="downloadReceiptImage()" disabled>⬇️ Save PNG</button>
-    <button id="btnPrint" class="btn-outline" onclick="window.print()" disabled>🖨️ Print / PDF</button>
-    <button class="btn-outline" onclick="newReceipt()">➕ New Receipt</button>
+    <button id="btnNew" class="btn-outline" onclick="newReceipt()">➕ New Receipt</button>
   </div>
 
   <script>
-    // ---- 1. FIXED CONFIGURATION (No Editing Allowed) ----
-    const FEST_NAME = "ReCircuit 2k27";
-    const COLLEGE_NAME = "St. Thomas' College (Autonomous), Thrissur";
-    const DEPT_NAME = "Department of Electronics";
+    // ---- 1. FIXED CONFIGURATION ----
+    const FEST_NAME = "Resurgence 2K27";
     const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbxrmnKAYROWEEu-wpIcwgysYz1TnoOP2ViPKYmiqlkDkHnUS6S7XvMRZpkmL8zlqvCOkQ/exec";
 
     let isSaved = false;
 
-    // ---- 2. UI LOCK / UNLOCK HELPERS ----
+    // ---- 2. UI HELPERS ----
     function setStatus(msg, type = "") {
       const el = document.getElementById('syncStatus');
       el.textContent = msg;
       el.className = "status-bar " + type;
     }
 
-    function setShareButtonsEnabled(enabled) {
-      document.getElementById('btnWa').disabled = !enabled;
-      document.getElementById('btnShareImg').disabled = !enabled;
-      document.getElementById('btnSavePng').disabled = !enabled;
-      document.getElementById('btnPrint').disabled = !enabled;
-    }
-
     function setFormInputsDisabled(disabled) {
       document.getElementById('receiptDate').disabled = disabled;
       document.getElementById('payerName').disabled = disabled;
-      document.getElementById('payerPhone').disabled = disabled;
       document.getElementById('amount').disabled = disabled;
       document.getElementById('payMode').disabled = disabled;
       document.getElementById('purpose').disabled = disabled;
@@ -247,10 +226,7 @@
 
     // ---- 3. SAVE & AUTO-INCREMENT FROM GOOGLE SHEET ----
     async function saveAndGenerate() {
-      if (isSaved) {
-        alert("ഈ റെസീപ്റ്റ് ഇതിനകം സേവ് ചെയ്തതാണ്. അടുത്ത റെസീപ്റ്റിനായി 'New Receipt' അമർത്തുക.");
-        return;
-      }
+      if (isSaved) return;
 
       const name = document.getElementById('payerName').value.trim();
       const amount = document.getElementById('amount').value.trim();
@@ -267,10 +243,10 @@
       const payload = {
         date: document.getElementById('receiptDate').value,
         name: name,
-        phone: document.getElementById('payerPhone').value.trim(),
+        phone: "",
         amount: amount,
         mode: document.getElementById('payMode').value,
-        purpose: document.getElementById('purpose').value.trim(),
+        purpose: document.getElementById('purpose').value,
         txnId: ""
       };
 
@@ -289,9 +265,9 @@
           stamp.className = "r-paid-stamp";
 
           setFormInputsDisabled(true);
-          setShareButtonsEnabled(true);
-          btn.textContent = `✅ Saved as ${data.savedNo}`;
-          setStatus(`സേവ് ആയി! Receipt No: ${data.savedNo} • ഇനി WhatsApp-ൽ ഷെയർ ചെയ്യാം.`, "ok");
+          document.getElementById('btnShareImg').disabled = false;
+          btn.style.display = 'none';
+          setStatus(`സേവ് ആയി! Receipt No: ${data.savedNo} • ഇനി Share Image അമർത്തുക.`, "ok");
           updatePreview();
         } else {
           btn.disabled = false;
@@ -323,7 +299,7 @@
       document.getElementById('prevNo').textContent = isSaved ? document.getElementById('receiptNo').value : 'PENDING';
       document.getElementById('prevDate').textContent = formatDate(document.getElementById('receiptDate').value);
       document.getElementById('prevName').textContent = document.getElementById('payerName').value || '—';
-      document.getElementById('prevPurpose').textContent = document.getElementById('purpose').value || '—';
+      document.getElementById('prevPurpose').textContent = document.getElementById('purpose').value;
       document.getElementById('prevMode').textContent = document.getElementById('payMode').value;
 
       const amt = document.getElementById('amount').value;
@@ -334,66 +310,29 @@
       isSaved = false;
       document.getElementById('receiptNo').value = 'Auto (On Save)';
       document.getElementById('payerName').value = '';
-      document.getElementById('payerPhone').value = '';
       document.getElementById('amount').value = '';
+      document.getElementById('payMode').value = 'GPay';
+      document.getElementById('purpose').value = 'Fest Contribution';
 
       const stamp = document.getElementById('prevStamp');
       stamp.textContent = "DRAFT - NOT SAVED";
       stamp.className = "r-draft-stamp";
 
       setFormInputsDisabled(false);
-      setShareButtonsEnabled(false);
+      document.getElementById('btnShareImg').disabled = true;
 
       const btn = document.getElementById('saveSheetBtn');
+      btn.style.display = 'flex';
       btn.disabled = false;
       btn.textContent = "💾 Save & Generate Receipt No.";
-      setStatus("ആദ്യം വിവരങ്ങൾ നൽകി Save അമർത്തുക (അപ്പോൾ Receipt No. തനിയെ ലഭിക്കും)", "warn");
+      setStatus("വിവരങ്ങൾ നൽകി Save അമർത്തുക (Receipt No. തനിയെ ലഭിക്കും)", "warn");
       updatePreview();
-    }
-
-    function shareWhatsAppText() {
-      if (!isSaved) return;
-      const no = document.getElementById('receiptNo').value;
-      const date = formatDate(document.getElementById('receiptDate').value);
-      const name = document.getElementById('payerName').value || 'Contributor';
-      const amt = document.getElementById('amount').value || '0';
-      const mode = document.getElementById('payMode').value;
-      const purpose = document.getElementById('purpose').value;
-      const rawPhone = document.getElementById('payerPhone').value.replace(/\D/g, '');
-      const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
-
-      const msg = `*PAYMENT RECEIPT - ${FEST_NAME}*\n${COLLEGE_NAME}\n${DEPT_NAME}\n\n` +
-                  `*Receipt No:* ${no}\n` +
-                  `*Date:* ${date}\n` +
-                  `*Received From:* ${name}\n` +
-                  `*Amount:* ₹ ${Number(amt).toLocaleString('en-IN')}\n` +
-                  `*Purpose:* ${purpose}\n` +
-                  `*Payment Mode:* ${mode}\n` +
-                  `\nThank you for your generous support!`;
-
-      const url = phone
-        ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
-        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-      window.open(url, '_blank');
-    }
-
-    async function captureReceiptCanvas() {
-      const el = document.getElementById('receiptPreview');
-      return await html2canvas(el, { scale: 3, backgroundColor: '#ffffff' });
-    }
-
-    async function downloadReceiptImage() {
-      if (!isSaved) return;
-      const canvas = await captureReceiptCanvas();
-      const link = document.createElement('a');
-      link.download = `${document.getElementById('receiptNo').value}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
     }
 
     async function shareReceiptImage() {
       if (!isSaved) return;
-      const canvas = await captureReceiptCanvas();
+      const el = document.getElementById('receiptPreview');
+      const canvas = await html2canvas(el, { scale: 3, backgroundColor: '#ffffff' });
       canvas.toBlob(async (blob) => {
         const fileName = `${document.getElementById('receiptNo').value}.png`;
         const file = new File([blob], fileName, { type: 'image/png' });
@@ -404,7 +343,10 @@
             text: `Payment receipt for ${FEST_NAME}`
           });
         } else {
-          downloadReceiptImage();
+          const link = document.createElement('a');
+          link.download = fileName;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
         }
       }, 'image/png');
     }
