@@ -280,7 +280,7 @@
   <script>
     // ---- 1. CONFIGURATION ----
     const APP_PIN = "1234"; // ഇവിടെ നിങ്ങളുടെ ഇഷ്ടമുള്ള PIN മാറ്റാം
-    const SHEET_API_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE"; // ഇവിടെ Google Apps Script Web App URL നൽകുക
+    const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbxrmnKAYROWEEu-wpIcwgysYz1TnoOP2ViPKYmiqlkDkHnUS6S7XvMRZpkmL8zlqvCOkQ/exec";
 
     let isSaved = false;
 
@@ -332,11 +332,6 @@
     async function saveAndGenerate() {
       if (isSaved) {
         alert("ഈ റെസീപ്റ്റ് ഇതിനകം സേവ് ചെയ്തതാണ്. അടുത്ത റെസീപ്റ്റിനായി 'New Receipt' അമർത്തുക.");
-        return;
-      }
-
-      if (!SHEET_API_URL || SHEET_API_URL.includes("PASTE_YOUR_")) {
-        alert("ദയവായി index.html ഫയലിൽ SHEET_API_URL നൽകുക.");
         return;
       }
 
